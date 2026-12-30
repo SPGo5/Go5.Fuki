@@ -1,0 +1,14 @@
+{
+  "name": "Fuki",
+  "short_name": "Fuki",
+  "description": "Fuki apps",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#00004a",
+  "theme_color": "#00004a",
+  "icons": [
+    { "src": "https://i.postimg.cc/pLs0GpvV/Fuki-Portal-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "https://i.postimg.cc/CMt2bHnW/Fuki-Portal-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

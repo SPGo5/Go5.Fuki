@@ -1,0 +1,391 @@
+<!-- === FILE: Fuki portal (holds all the Fuki apps)  |  REPO: Go5.Fuki  |  upload it as "index.html" in that repo === -->
+<!--
+  ════════════════════════════════════════════════════════════
+  FUKI PORTAL (the one place that holds all the Fuki apps) — SPGo PORTAL — DESIGN SYSTEM RULES FOR CLAUDE
+  ════════════════════════════════════════════════════════════
+  Independent launcher (repo Go5.Fuki), built on the DSS Fuki shell. It only opens other apps; nothing else happens here.
+  Shared design (colours, fonts, buttons, cards, pop-ups, header, footer):
+    https://spgo5.github.io/Go5.SHARED/spgo-core.css   spgo-core.js   spgo-extras.js
+
+  RULES (same as every SPGo app):
+  1. THE APP LIST IS A TXT:  apps.txt  (same folder)   one app per line:   key | title | description | address | on or off
+     To add / switch on an app: change that txt only; this page never changes. "off" = the card is greyed (not ready yet).
+  2. THE PICTURE OF EACH CARD = the shared links.txt line  logo-<key>  (Go5.SHARED/links.txt). EMPTY = the emoji in apps.txt column 6 is shown instead.
+  3. HEADER = <div class="sp-header"> (Header_App.txt / Header_SubApp.txt).  FOOTER = <div class="sp-footer" data-stat="visits_fukiportal">.
+  4. NEVER redeclare spgo-core.js globals with let/const/var. Assign only.
+
+  HOW IT WORKS
+  - Login -> splash -> list of Fuki apps (any registered user; each app checks its own tier). An app is opened with  ?from=fuki  so its back button may return here.
+  - Google sign-in redirect address = this page's address -> add  https://spgo5.github.io/Go5.Fuki/index.html  in Google Cloud Console.
+  - Visit counter uses Stats sheet key "visits_fukiportal" (add the row to enable).
+  - Logo: Header_App.txt (logo | link, favicon | link). Splash pictures: /Go5.SHARED/Fuki-Splashes.txt (shared with the Fuki apps).
+  ════════════════════════════════════════════════════════════
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="only light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#00004a">
+  <link rel="manifest" href="manifest.json">
+  <title>Fuki</title>
+  <meta name="apple-mobile-web-app-title" content="Fuki">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Fuki">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,700;1,300&family=Klee+One&family=IM+Fell+English:ital@0;1&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Corinthia&family=Iansui&display=swap" rel="stylesheet">
+  <meta property="og:title" content="Fuki">
+  <link rel="stylesheet" href="https://spgo5.github.io/Go5.SHARED/spgo-core.css">
+<style>
+/* ── Fuki portal CSS only (everything else is shared; the cards are the shared .card) ── */
+#logout-popup button.btn-blue { border-color: rgba(0,191,255,0.4); color: rgba(0,191,255,0.85); }
+#screen-fp-login { background: linear-gradient(180deg, #000073 0%, #00004a 100%); justify-content: center; text-align: center; }
+.sp-header[data-home] .sp-header-logo { cursor: pointer; }
+.brand-logo[src=""], img.sp-loading-img[src=""] { display: none; }   /* no logo yet (Header_App.txt: logo | …): no empty picture */
+.fp-wrap { position: relative; z-index: 1; width: 100%; max-width: 420px; display: flex; flex-direction: column; }
+.fp-wrap .cards { width: 100%; }
+</style>
+</head>
+<body>
+
+
+<!-- Profile pic corner -->
+<div id="profile-corner" onclick="toggleLogoutPopup()">
+  <img id="profile-corner-img" src="" alt="">
+  <div id="profile-corner-code"></div>
+</div>
+<div id="logout-popup">
+  <button class="btn-blue" onclick="showProfilePicUploader()">👤 Change profile pic</button>
+  <button class="btn-blue" onclick="useDefaultProfilePic()">👤 Use default profile pic</button>
+  <button onclick="doLogout()">⟵ Log out</button>
+</div>
+
+<!-- Profile Pic Uploader Modal -->
+<div id="profile-pic-modal" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,40,0.92); flex-direction:column; align-items:center; justify-content:center; padding:24px;">
+  <div style="background:#000073; border:1px solid rgba(0,191,255,0.3); border-radius:16px; padding:24px; width:100%; max-width:380px; display:flex; flex-direction:column; align-items:center; gap:16px;">
+    <div style="font-family:'Cinzel',serif; font-size:14px; color:var(--sky,#00BFFF); letter-spacing:0.12em;">Change Profile Pic</div>
+    <div class="sp-hint sp-warn" style="margin:0;">Replacing this photo permanently deletes it. There's no profile album like Facebook.</div>
+    <div id="ppu-step1" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:12px;">
+      <label style="width:100%; padding:14px; background:rgba(0,191,255,0.1); border:1px dashed rgba(0,191,255,0.4); border-radius:10px; text-align:center; cursor:pointer; font-family:'Crimson Pro',serif; font-size:14px; color:#00BFFF;">
+        📁 Pick a photo
+        <input type="file" accept="image/*" id="ppu-file-input" style="display:none;" onchange="ppuFileChosen(this)">
+      </label>
+    </div>
+    <div id="ppu-step2" style="display:none; width:100%; flex-direction:column; align-items:center; gap:12px;">
+      <div class="sp-hint" style="margin:0;">Drag to reposition · Pinch or scroll to zoom</div>
+      <div class="sp-hint" style="margin:-6px 0 0;">Tap the circle to pick a different photo</div>
+      <div id="ppu-crop-wrap" style="position:relative; width:260px; height:260px; border-radius:50%; overflow:hidden; border:3px solid rgba(204,255,0,0.8); cursor:grab; touch-action:none; flex-shrink:0;" ondblclick="document.getElementById('ppu-file-input').click()">
+        <img id="ppu-img" style="position:absolute; transform-origin:top left;" draggable="false">
+      </div>
+      <div style="display:flex; gap:10px; width:100%;">
+        <button data-tip="zoom-out" onclick="ppuZoom(-0.1)" style="flex:1; padding:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:white; border-radius:8px; font-size:18px; cursor:pointer;">−</button>
+        <button data-tip="zoom-in" onclick="ppuZoom(0.1)" style="flex:1; padding:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); color:white; border-radius:8px; font-size:18px; cursor:pointer;">+</button>
+      </div>
+      <button id="ppu-fit-btn" onclick="ppuFitObject()" style="width:100%; padding:10px; background:rgba(204,255,0,0.12); border:1px solid rgba(204,255,0,0.5); color:#ccff00; border-radius:8px; font-family:'Cinzel',serif; font-size:12px; letter-spacing:0.1em; cursor:pointer;">⊡ Fit object inside circle</button>
+      <button onclick="ppuUpload()" id="ppu-upload-btn" style="width:100%; padding:14px; background:#00BFFF; color:#000073; font-family:'Cinzel',serif; font-size:13px; font-weight:700; border:none; border-radius:10px; cursor:pointer; letter-spacing:0.1em;">Save & Upload</button>
+      <div id="ppu-status" style="font-family:'Crimson Pro',serif; font-size:13px; color:rgba(255,255,255,0.7); font-style: normal; text-align:center; min-height:20px;"></div>
+    </div>
+    <button onclick="closePpuModal()" style="background:none; border:none; color:rgba(255,255,255,0.4); font-family:'Cinzel',serif; font-size:11px; cursor:pointer; letter-spacing:0.1em;">✕ Cancel</button>
+  </div>
+</div>
+
+
+
+
+<!-- LOGIN -->
+<div id="screen-fp-login" class="screen active" data-screen-name="Login">
+  <div class="sp-header" data-name="Fuki" data-logo="" data-sub="Vedic"></div>
+  <div class="card" onclick="startGoogleLogin()" style="max-width:320px;width:100%;justify-content:center;gap:12px;cursor:pointer;">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    <span style="font-family:'Cinzel',serif;font-size:14px;color:white;">Sign in with Google</span>
+  </div>
+  <div id="login-error-fp" class="sp-status" style="margin-top:16px;display:none;max-width:320px;text-align:center;"></div>
+  <div class="sp-footer" data-stat="visits_fukiportal"></div>
+</div>
+
+<!-- VERIFYING -->
+<div id="screen-fp-verify" class="screen" style="justify-content:center;gap:20px;" data-screen-name="Verifying">
+  <img src="" class="sp-loading-img" style="width:80px;height:auto;object-fit:contain;">
+  <div class="sp-loading">Loading…</div>
+</div>
+
+<!-- SPLASH -->
+<div id="screen-fp-splash" class="screen" style="padding:0; position:relative; overflow:hidden;" data-screen-name="Fuki">
+  <div id="fp-splash-bg" class="sp-splash-bg" style="position:absolute; inset:0; z-index:0;"></div>
+  <div style="position:absolute; inset:0; background: rgba(0,0,50,0.45); z-index:1;"></div>
+  <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100dvh; padding: 40px 20px; text-align:center;" onclick="fpEnter()">
+    <div class="brand brand--lg" style="margin-bottom:30px;">
+      <div class="brand-title">Fuki</div>
+      <img class="brand-logo" src="" alt="Fuki">
+      <div class="brand-sub">Vedic</div>
+    </div>
+    <div class="sp-hint" style="margin-bottom:40px">Tap anywhere to enter</div>
+  </div>
+</div>
+
+
+<!-- MENU: the Fuki apps (cards are drawn from apps.txt) -->
+<div id="screen-fp-menu" class="screen sp-has-bg" data-screen-name="Fuki">
+  <div class="sp-page-bg"></div>
+  <div class="sp-page-bg-dim"></div>
+  <div class="sp-header" data-name="Fuki" data-logo="" data-sub="Vedic"></div>
+  <div class="fp-wrap sp-blocks">
+    <div class="cards" id="fp-cards" style="max-width:420px;"></div>
+  </div>
+  <div class="sp-footer" data-stat="visits_fukiportal"></div>
+</div>
+
+<!-- Message pop-up -->
+<div id="fp-pop" class="sp-pop">
+  <div class="sp-pop-card light-box">
+    <button class="sp-pop-x" type="button" aria-label="Close">✕</button>
+    <div class="sp-pop-title" id="fp-pop-title"></div>
+    <div class="sp-pop-text" id="fp-pop-text"></div>
+  </div>
+</div>
+
+<script src="https://spgo5.github.io/Go5.SHARED/spgo-core.js"></script>
+<script src="https://spgo5.github.io/Go5.SHARED/spgo-extras.js"></script>
+<script>
+// ================================================================
+// Fuki portal
+// ================================================================
+function renderScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+  const el = document.getElementById(screenId);
+  if (el) { el.style.display = 'flex'; el.classList.add('active'); window.scrollTo(0, 0); }
+}
+function goTo(screenId, _fromPopState) {
+  renderScreen(screenId);
+  if (!_fromPopState) {
+    try { history.pushState({ spgoScreen: screenId }, '', location.pathname + location.search + location.hash); } catch(e) {}
+  }
+}
+window.addEventListener('popstate', function(e) { if (e.state && e.state.spgoGuard) return; goTo((e.state && e.state.spgoScreen) || 'screen-fp-menu', true); });
+// Back-button floor (shared system, spgo-extras.js): launched on its own -> this home is the last back destination; launched inside SPGo -> back may leave
+if (!(window.SPGo && SPGo.homeGuard && SPGo.homeGuard({ home: 'screen-fp-menu' }))) {
+  try { history.replaceState({ spgoScreen: 'screen-fp-menu' }, '', location.pathname + location.search + location.hash); } catch(e) {}
+}
+
+// ── JSONP helper ──
+function gasJsonp(params, onSuccess, onError, timeoutMs) {
+  const cbName = 'gasCB_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+  const script = document.createElement('script');
+  const timer = setTimeout(() => { cleanup(); if (onError) onError('Timeout'); }, timeoutMs || 15000);
+  function cleanup() { clearTimeout(timer); delete window[cbName]; if (script.parentNode) script.parentNode.removeChild(script); }
+  window[cbName] = function(data) { cleanup(); onSuccess(data); };
+  script.onerror = function() { cleanup(); if (onError) onError('Script load failed'); };
+  document.head.appendChild(script);
+  script.src = GAS_URL + '?' + params + '&callback=' + cbName;
+}
+
+// ── Login ──
+function showLoginError(msg) {
+  const el = document.getElementById('login-error-fp');
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+  goTo('screen-fp-login');
+}
+function showVerifying() { goTo('screen-fp-verify'); }
+
+// The Google OAuth redirect address is THIS page's address.
+// It must be listed under "Authorized redirect URIs" in Google Cloud Console.
+function fpRedirectUri() {
+  let p = window.location.pathname;
+  if (p.charAt(p.length - 1) === '/') p += 'index.html';
+  return window.location.origin + p;
+}
+
+function startGoogleLogin() {
+  const el = document.getElementById('login-error-fp');
+  if (el) el.style.display = 'none';
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: fpRedirectUri(),
+    response_type: 'token',
+    scope: 'email profile',
+    prompt: 'select_account'
+  });
+  window.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+}
+
+async function validateWithToken(token) {
+  showVerifying();
+  try {
+    const resp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!resp.ok) { showLoginError('Google userinfo failed: ' + resp.status); return; }
+    const info = await resp.json();
+    const email = info.email;
+    if (!email) { showLoginError('Could not get your email. Please try again.'); return; }
+
+    gasJsonp('action=validateEmail&email=' + encodeURIComponent(email), function(data) {
+      if (data.valid) {
+        currentUser = data.idCode || email;
+        currentUserName = data.name || data.idCode || email;
+        currentFsSubscriber = data.fsSubscriber === true;
+        currentHasPortal = data.hasPortal === true;
+        currentHasBara = data.hasBara === true;
+        currentTier = data.tier || 0;
+        isGuest = false;
+        try {
+          localStorage.setItem('go_saved_user', JSON.stringify({
+            user: currentUser, name: currentUserName,
+            fs: currentFsSubscriber, portal: currentHasPortal,
+            hasBara: currentHasBara, tier: currentTier,
+            email: email, savedAt: Date.now()
+          }));
+        } catch(e) {}
+        setHomeState();
+        updateProfileCorner();
+      } else {
+        showLoginError('Your account (' + email + ') is not registered.');
+      }
+    }, function(err) {
+      showLoginError('Backend (Apps Script) connection failed: ' + err);
+    });
+  } catch(e) {
+    showLoginError('Google userinfo request threw: ' + e.message);
+  }
+}
+
+function checkOAuthReturn() {
+  const hash = window.location.hash;
+  if (hash && hash.includes('access_token')) {
+    const params = new URLSearchParams(hash.substring(1));
+    const token = params.get('access_token');
+    if (token) {
+      history.replaceState({}, '', window.location.pathname);
+      validateWithToken(token);
+      return;
+    }
+  }
+  try {
+    const saved = localStorage.getItem('go_saved_user');
+    if (saved) {
+      const s = JSON.parse(saved);
+      const age = Date.now() - (s.savedAt || 0);
+      if (age < 30 * 24 * 3600 * 1000 && s.user && s.email) {
+        currentUser = s.user;
+        currentUserName = s.name || s.user;
+        currentFsSubscriber = !!s.fs;
+        currentHasPortal = !!s.portal;
+        currentHasBara = !!s.hasBara;
+        currentTier = s.tier || 0;
+        isGuest = false;
+        setHomeState();
+        updateProfileCorner();
+        return;
+      } else {
+        localStorage.removeItem('go_saved_user');
+      }
+    }
+  } catch(e) {}
+  goTo('screen-fp-login');
+}
+
+
+
+// ── Home state: splash -> the list of apps ──
+function setHomeState() {
+  goTo('screen-fp-splash');
+}
+// ── Logout ──
+function toggleLogoutPopup() {
+  const popup = document.getElementById('logout-popup');
+  if (!popup) return;
+  popup.style.display = popup.style.display === 'flex' ? 'none' : 'flex';
+}
+function doLogout() {
+  try { localStorage.removeItem('go_saved_user'); } catch(e) {}
+  const popup = document.getElementById('logout-popup');
+  if (popup) popup.style.display = 'none';
+  currentUser = null; currentUserName = 'Guest';
+  currentFsSubscriber = false; currentHasPortal = false;
+  currentHasBara = false; currentTier = 0; isGuest = false;
+  updateProfileCorner();
+  goTo('screen-fp-login');
+}
+
+// Hooks that the shared core may call
+function applyTierGating() {}
+function applyFsSubscriberGating() {}
+function guestLogin() {}
+function showIdInput() {}
+function loginWithId() {}
+function handleGoogleLogin() {}
+function initGoogleAuth() {}
+function getTimeGreeting() { const h = new Date().getHours(); return h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night'; }
+
+
+
+// ── Full screen toggle (browser only; the installed app is already full screen) ──
+const FP_ICON_FS_ON  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+const FP_ICON_FS_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+function fpIsApp() { if (document.fullscreenElement || document.webkitFullscreenElement) return false; return !!((window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui)').matches) || navigator.standalone); }
+function fpFsOK() { const d = document; return !fpIsApp() && !!(d.fullscreenEnabled || d.webkitFullscreenEnabled); }
+function fpFsOn() { const d = document; return !!(d.fullscreenElement || d.webkitFullscreenElement); }
+function fpFsToggle() {
+  const d = document, e = d.documentElement;
+  try { const p = fpFsOn() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+}
+function fpFsIcon() {}
+function fpFsEnter() { SPGo.fsAuto(); }   // automatic full screen: phones only (shared rule)
+
+
+
+
+
+// ================================================================
+// The app: a list of cards read from apps.txt
+// ================================================================
+function fpEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined && txt !== null) e.textContent = txt; return e; }
+function fpShowPop(title, text) {
+  document.getElementById('fp-pop-title').textContent = title; document.getElementById('fp-pop-text').textContent = text;
+  document.getElementById('fp-pop').style.display = 'flex';
+}
+function fpEnter() {
+  fpFsEnter();
+  goTo('screen-fp-menu');
+  fpDrawCards();
+}
+// apps.txt:  key | title | description | address | on or off | emoji (shown when links.txt has no logo-<key>)
+function fpDrawCards() {
+  const box = document.getElementById('fp-cards'); box.innerHTML = '';
+  Promise.all([window.__spTxt('apps.txt'), SPGo.links()]).then(function (r) {
+    let n = 0;
+    String(r[0] || '').split(/\r?\n/).forEach(function (ln) {
+      ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
+      const c = ln.split('|').map(function (x) { return x.trim(); }); if (!c[0] || !c[1]) return;
+      const on = /^on$/i.test(c[4] || 'on') && !!c[3], logo = (r[1] || {})['logo-' + c[0].toLowerCase()] || '';
+      const card = fpEl('div', 'card card-ext' + (on ? '' : ' grayed')), ic = fpEl('div', 'card-icon');
+      if (logo) { const im = fpEl('img'); im.alt = ''; im.src = logo; ic.appendChild(im); } else ic.textContent = c[5] || '✨';
+      const tx = fpEl('div', 'card-text'); tx.appendChild(fpEl('div', 'card-title', c[1])); if (c[2]) tx.appendChild(fpEl('div', 'card-desc', c[2]));
+      card.appendChild(ic); card.appendChild(tx); card.appendChild(fpEl('div', 'card-arrow', '›'));
+      if (on) card.onclick = function () { location.href = c[3]; };
+      box.appendChild(card); n++;
+    });
+    if (!n) fpShowPop('Sorry', 'The list of Fuki apps could not be read. Please try again.');
+  }).catch(function () { fpShowPop('Sorry', 'The list of Fuki apps could not be read. Please try again.'); });
+}
+
+// ── Init ──
+document.addEventListener('click', function(e) {
+  const popup = document.getElementById('logout-popup');
+  const corner = document.getElementById('profile-corner');
+  if (popup && popup.style.display === 'flex' && corner && !popup.contains(e.target) && !corner.contains(e.target)) popup.style.display = 'none';
+});
+function fpStart() {
+  const pop = document.getElementById('fp-pop'); pop.addEventListener('click', function (e) { if (e.target === pop || e.target.closest('.sp-pop-x')) pop.style.display = 'none'; });
+  SPGo.splash({ list: ['/Go5.SHARED/Fuki-Splashes.txt', 'splashes.txt'], fallback: [], key: 'fukiportal_last_splash', splash: 'fp-splash-bg' });
+  SPGo.footer();
+  SPGo.header();
+  checkOAuthReturn();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fpStart); else fpStart();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+
+# Splash pool for the Fuki portal: one DIRECT image link per line (# = note). The shared pool Go5.SHARED/Fuki-Splashes.txt is used first; this one only if that is empty.
+# Format:   image link | credit text   (the credit text is OPTIONAL)
+# Empty = a plain dark-blue splash.

@@ -1,0 +1,17 @@
+# ℹ️ apps.txt
+# ℹ️ Go5.Fuki  —  the list of Fuki apps shown on the Fuki portal. One card per line, in this order.
+#
+#   key | title | description | address | on or off | emoji
+#   🟨 key         = short name of the app, small letters. Its picture is the line  logo-<key>  in Go5.SHARED/links.txt (EMPTY there = the emoji below is shown).
+#   🟨 title       = the name on the card.
+#   🟨 description = one short line under the title (can be empty).
+#   🟨 address     = where the card goes. Keep  ?from=fuki  at the end: the app then knows it was opened from here.
+#   🟨 on or off   = off (or an empty address) = the card is greyed and cannot be pressed (the app is not ready yet).
+#   🟨 emoji       = shown instead of the logo while links.txt has no logo for this key.
+#   🟨 To add an app: add one line here (and its logo line in links.txt). The portal page never changes.
+#   🟨 # = a note. Keep the | between the parts.
+#
+# key | title | description | address | on or off | emoji
+fuki | DSS Fuki | Your houses, signs and Dashas | ../Go5.DSSFuki/index.html?from=fuki | on | 🪐
+fukichartdata | Fuki Chart Data | Your divisional charts (D1, D9 …) | ../Go5.FukiChartData/index.html?from=fuki | on | 📊
+sadesati | Your Sade Sati | Coming soon | ../Go5.SadeSati/index.html?from=fuki | off | ⏳
