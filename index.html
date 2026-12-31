@@ -10,7 +10,7 @@
   RULES (same as every SPGo app):
   1. THE APP LIST IS A TXT:  apps.txt  (same folder)   one app per line:   key | title | description | address | on or off
      To add / switch on an app: change that txt only; this page never changes. "off" = the card is greyed (not ready yet).
-  2. THE PICTURE OF EACH CARD = the shared links.txt line  logo-<key>  (Go5.SHARED/links.txt). EMPTY = the emoji in apps.txt column 6 is shown instead.
+  2. THE PICTURE OF EACH CARD = the app's OWN logo (the  logo | …  line of that app's Header_App.txt, found from the address in apps.txt). Nothing there = the shared links.txt line  logo-<key>;  still nothing = the emoji in apps.txt column 6.
   3. HEADER = <div class="sp-header"> (Header_App.txt / Header_SubApp.txt).  FOOTER = <div class="sp-footer" data-stat="visits_fukiportal">.
   4. NEVER redeclare spgo-core.js globals with let/const/var. Assign only.
 
@@ -352,15 +352,26 @@ function fpEnter() {
   goTo('screen-fp-menu');
   fpDrawCards();
 }
-// apps.txt:  key | title | description | address | on or off | emoji (shown when links.txt has no logo-<key>)
+// apps.txt:  key | title | description | address | on or off | emoji (shown when the app has no logo in its Header_App.txt and links.txt has no logo-<key>)
+function fpOwnLogo(addr) {
+  const m = /^(.*\/)[^\/?#]*(?:[?#].*)?$/.exec(addr || ''); if (!m) return Promise.resolve('');
+  return fetch(m[1] + 'Header_App.txt', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+    let v = ''; String(t).split(/\r?\n/).forEach(function (ln) { const q = ln.split('|'); if (q[0].trim() === 'logo' && !v) v = q.slice(1).join('|').trim(); }); return v;
+  }).catch(function () { return ''; });
+}
 function fpDrawCards() {
   const box = document.getElementById('fp-cards'); box.innerHTML = '';
   Promise.all([window.__spTxt('apps.txt'), SPGo.links()]).then(function (r) {
-    let n = 0;
+    const rows = [];
     String(r[0] || '').split(/\r?\n/).forEach(function (ln) {
       ln = ln.trim(); if (!ln || ln.charAt(0) === '#') return;
-      const c = ln.split('|').map(function (x) { return x.trim(); }); if (!c[0] || !c[1]) return;
-      const on = /^on$/i.test(c[4] || 'on') && !!c[3], logo = (r[1] || {})['logo-' + c[0].toLowerCase()] || '';
+      const c = ln.split('|').map(function (x) { return x.trim(); }); if (c[0] && c[1]) rows.push(c);
+    });
+    return Promise.all(rows.map(function (c) { return fpOwnLogo(c[3]); })).then(function (own) { r.push(rows, own); return r; });
+  }).then(function (r) {
+    let n = 0;
+    r[2].forEach(function (c, i) {
+      const on = /^on$/i.test(c[4] || 'on') && !!c[3], logo = r[3][i] || (r[1] || {})['logo-' + c[0].toLowerCase()] || '';
       const card = fpEl('div', 'card card-ext' + (on ? '' : ' grayed')), ic = fpEl('div', 'card-icon');
       if (logo) { const im = fpEl('img'); im.alt = ''; im.src = logo; ic.appendChild(im); } else ic.textContent = c[5] || '✨';
       const tx = fpEl('div', 'card-text'); tx.appendChild(fpEl('div', 'card-title', c[1])); if (c[2]) tx.appendChild(fpEl('div', 'card-desc', c[2]));
