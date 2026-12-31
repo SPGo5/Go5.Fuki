@@ -14,4 +14,4 @@
 # key | title | description | address | on or off | emoji
 fuki | DSS Fuki | Your houses, signs and Dashas | ../Go5.DSSFuki/index.html?from=fuki | on | 🪐
 fukichartdata | Fuki Chart Data | Your divisional charts (D1, D9 …) | ../Go5.FukiChartData/index.html?from=fuki | on | 📊
-sadesati | Your Sade Sati | Coming soon | ../Go5.SadeSati/index.html?from=fuki | off | ⏳
+sadesati | Your Sade Sati | Coming soon | ../Go5.SadeSati/index.html?from=fuki | on | ⏳
