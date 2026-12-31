@@ -13,5 +13,5 @@
 #
 # key | title | description | address | on or off | emoji
 fuki | DSS Fuki | Your houses, signs and Dashas | ../Go5.DSSFuki/index.html?from=fuki | on | 🪐
-fukichartdata | Fuki Chart Data | Your divisional charts (D1, D9 …) | ../Go5.FukiChartData/index.html?from=fuki | on | 📊
-sadesati | Your Sade Sati | Your tough 7 1/2-years long periods  | ../Go5.DSSSadeSati/index.html?from=fuki | on | ⏳
+fukichartdata | Chart Data | Your divisional charts (D1, D9 …) | ../Go5.FukiChartData/index.html?from=fuki | on | 📊
+sadesati | Sade Sati | Your tough 7 1/2-years long periods  | ../Go5.DSSSadeSati/index.html?from=fuki | on | ⏳
