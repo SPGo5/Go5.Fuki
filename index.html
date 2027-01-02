@@ -3,6 +3,7 @@
   ════════════════════════════════════════════════════════════
   FUKI PORTAL (the one place that holds all the Fuki apps) — SPGo PORTAL — DESIGN SYSTEM RULES FOR CLAUDE
   ════════════════════════════════════════════════════════════
+  CARD COLOUR: every card opens another SPGo app, so it is a green card-portal (Style Book 2, Card Colour Types).
   Independent launcher (repo Go5.Fuki), built on the DSS Fuki shell. It only opens other apps; nothing else happens here.
   Shared design (colours, fonts, buttons, cards, pop-ups, header, footer):
     https://spgo5.github.io/Go5.SHARED/spgo-core.css   spgo-core.js   spgo-extras.js
@@ -372,7 +373,7 @@ function fpDrawCards() {
     let n = 0;
     r[2].forEach(function (c, i) {
       const on = /^on$/i.test(c[4] || 'on') && !!c[3], logo = r[3][i] || (r[1] || {})['logo-' + c[0].toLowerCase()] || '';
-      const card = fpEl('div', 'card card-ext' + (on ? '' : ' grayed')), ic = fpEl('div', 'card-icon');
+      const card = fpEl('div', 'card card-portal' + (on ? '' : ' grayed')), ic = fpEl('div', 'card-icon');
       if (logo) { const im = fpEl('img'); im.alt = ''; im.src = logo; ic.appendChild(im); } else ic.textContent = c[5] || '✨';
       const tx = fpEl('div', 'card-text'); tx.appendChild(fpEl('div', 'card-title', c[1])); if (c[2]) tx.appendChild(fpEl('div', 'card-desc', c[2]));
       card.appendChild(ic); card.appendChild(tx); card.appendChild(fpEl('div', 'card-arrow', '›'));
